@@ -19,9 +19,9 @@ async function api(path, body) {
 function toast(text) {
   const t = $('#toast');
   t.textContent = text;
-  t.hidden = false;
+  t.classList.add('show');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, 3500);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
 // A clickable figure: opens its breakdown
@@ -62,7 +62,7 @@ function render() {
     `<div class="alert">⚠ Продажа ${dm(s.date)} (${esc(s.product)}, ${esc(s.marketplace)}): не хватает ${s.missing_qty} шт. в поступлениях — себестоимость занижена, пока поступление не внесено.</div>`).join('');
 
   const kpi = (label, value, metric, hint = '', cls = '') =>
-    `<button class="kpi ${cls}" data-metric="${metric}"><div class="label">${label}</div><div class="value">${value}</div><div class="hint">${hint}</div></button>`;
+    `<button class="kpi ${cls}" data-metric="${metric}"><div class="label">${label}</div><div class="value" data-key="${metric}">${value}</div><div class="hint">${hint}</div></button>`;
   $('#kpis').innerHTML = [
     kpi('Выручка', rub(t.revenue), 'revenue', `${t.units} шт. продано`),
     kpi('Себестоимость (FIFO)', rub(t.cogs), 'cogs', 'по ценам партий'),
@@ -78,6 +78,42 @@ function render() {
   renderExpenses(d);
   renderStock(d);
   renderOps();
+  countUpKpis(t);
+  document.querySelectorAll('main .card, #summary, #alerts').forEach(replay);
+}
+
+// ---- motion ----
+
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Restarts the fade-in animation of an element that was just re-rendered
+function replay(el) {
+  el.classList.remove('enter');
+  void el.offsetWidth;
+  el.classList.add('enter');
+}
+
+// KPI numbers roll from their previous value to the new one
+function countUpKpis(t) {
+  const next = { revenue: t.revenue, cogs: t.cogs, expenses: t.expenses, profit: t.profit, margin: t.margin ?? 0, stock: t.stock_value };
+  const prev = state.prevKpi || Object.fromEntries(Object.keys(next).map((k) => [k, 0]));
+  state.prevKpi = next;
+  if (calm()) return;
+  const start = performance.now();
+  const els = [...document.querySelectorAll('#kpis .value')];
+  const frame = (now) => {
+    const p = Math.min(1, (now - start) / 700);
+    const e = 1 - Math.pow(1 - p, 3);
+    for (const el of els) {
+      const k = el.dataset.key;
+      if (k === 'margin' && t.margin == null) continue;
+      const v = prev[k] + (next[k] - prev[k]) * e;
+      // whole rubles while rolling; the exact value lands on the last frame
+      el.textContent = k === 'margin' ? pct(v) : rub(p < 1 ? Math.round(v / 100) * 100 : next[k]);
+    }
+    if (p < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 function pnlTable(rows, title, keyOf, totals) {
@@ -110,10 +146,10 @@ function renderChart(days) {
     const y0 = y(0);
     const rev = `<rect class="rev" x="${x}" y="${Math.min(y(d.revenue), y0)}" width="${bw}" height="${Math.abs(y0 - y(d.revenue))}" rx="3"/>`;
     const pw = bw * 0.45;
-    const pro = `<rect class="${d.profit < 0 ? 'neg' : 'pro'}" x="${x + (bw - pw) / 2}" y="${Math.min(y(d.profit), y0)}" width="${pw}" height="${Math.abs(y0 - y(d.profit))}" rx="2"/>`;
+    const pro = `<rect class="${d.profit < 0 ? 'neg down' : 'pro'}" x="${x + (bw - pw) / 2}" y="${Math.min(y(d.profit), y0)}" width="${pw}" height="${Math.abs(y0 - y(d.profit))}" rx="2"/>`;
     const label = i % every === 0 ? `<text class="day" x="${x + bw / 2}" y="${H - 8}">${dm(d.date)}</text>` : '';
     const value = d.revenue ? `<text class="val" x="${x + bw / 2}" y="${Math.min(y(d.revenue), y0) - 6}">${short(d.revenue)}</text>` : '';
-    return `<g class="day-bar" data-metric="profit" data-from="${d.date}" data-to="${d.date}">
+    return `<g class="day-bar" style="--i:${i}" data-metric="profit" data-from="${d.date}" data-to="${d.date}">
       <rect class="hit" x="${left + i * step}" y="0" width="${step}" height="${H}"/>${rev}${pro}${value}${label}
       <title>${dm(d.date)}: выручка ${rub(d.revenue)}, себестоимость ${rub(d.cogs)}, расходы ${rub(d.expenses)}, прибыль ${rub(d.profit)}</title></g>`;
   }).join('');
@@ -208,7 +244,7 @@ async function openExplain(ds) {
     + e.sections.map((s) => `<h4>${s.title} — ${rub(Math.abs(s.total))}</h4><table class="nums">${s.lines.map((l) =>
       `<tr><td>${dm(l.date)}</td><td>${esc(l.label)}</td><td class="muted">${esc(l.formula)}</td><td class="n">${rub(l.amount)}</td></tr>`).join('') || '<tr><td class="muted">нет операций</td></tr>'}</table>`).join('')
     + grand;
-  $('#drawer').hidden = false;
+  openDrawer();
 }
 
 // ---- events ----
@@ -217,8 +253,18 @@ document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-metric]');
   if (el) openExplain(el.dataset).catch((e) => toast(e.message));
 });
-$('#drawer-close').onclick = () => { $('#drawer').hidden = true; };
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') $('#drawer').hidden = true; });
+function openDrawer() {
+  $('#drawer').classList.add('open');
+  $('#scrim').classList.add('show');
+  replay($('#drawer-body'));
+}
+function closeDrawer() {
+  $('#drawer').classList.remove('open');
+  $('#scrim').classList.remove('show');
+}
+$('#drawer-close').onclick = closeDrawer;
+$('#scrim').onclick = closeDrawer;
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeDrawer(); });
 
 $('#period').addEventListener('change', (ev) => {
   state.from = ev.currentTarget.from.value;
@@ -239,6 +285,8 @@ $('#tabs').addEventListener('click', (ev) => {
   state.tab = tab;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   renderOps();
+  replay($('#op-form'));
+  replay($('#ops'));
 });
 
 document.addEventListener('submit', async (ev) => {

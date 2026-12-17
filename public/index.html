@@ -67,14 +67,15 @@
     </section>
   </main>
 
-  <aside id="drawer" class="drawer" hidden>
+  <div id="scrim" class="scrim"></div>
+  <aside id="drawer" class="drawer" aria-label="Расшифровка">
     <div class="drawer-head">
       <h3 id="drawer-title"></h3>
       <button id="drawer-close" class="ghost" aria-label="Закрыть">✕</button>
     </div>
     <div id="drawer-body"></div>
   </aside>
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" role="status"></div>
 
   <script src="/app.js"></script>
 </body>
