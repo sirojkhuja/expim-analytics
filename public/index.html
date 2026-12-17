@@ -6,64 +6,71 @@
   <title>EXPIM · Управленческая аналитика</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="first">
   <header class="top">
     <div class="brand">EXPIM <span>управленческая аналитика</span></div>
     <form id="period" class="period">
       <label>с <input type="date" name="from" required></label>
       <label>по <input type="date" name="to" required></label>
       <button type="button" data-preset="all" class="ghost">Весь период</button>
-      <button type="button" data-preset="7" class="ghost">7 дней</button>
+      <button type="button" data-preset="7" class="ghost" title="Последние 7 дней, за которые есть данные">7 дней</button>
     </form>
-    <div class="actions">
-      <button id="import" class="ghost" title="Загрузить имитацию ответов API Ozon и WB (повторное нажатие ничего не задвоит)">⇣ Импорт Ozon/WB (демо)</button>
-      <button id="reset" class="ghost" title="Вернуть тестовые данные из задания">↺ Тестовые данные</button>
-    </div>
+    <details class="demo" id="demo">
+      <summary>Демо ▾</summary>
+      <div class="menu">
+        <button id="import" class="ghost">⇣ Импорт Ozon/WB<small>имитация API; повторный импорт ничего не задвоит</small></button>
+        <button id="reset" class="ghost danger">↺ Вернуть тестовые данные<small>удалит всё, что вы добавили</small></button>
+      </div>
+    </details>
   </header>
 
   <main>
     <p id="summary" class="summary"></p>
+    <p class="hint-line">Нажмите на любую цифру — откроется расшифровка: из каких операций она сложилась.</p>
     <div id="alerts"></div>
 
     <section class="kpis" id="kpis"></section>
 
     <section class="card">
-      <h2>Выручка и прибыль по дням <small>нажмите на день — расшифровка</small></h2>
-      <div class="legend"><span class="sw rev"></span>Выручка <span class="sw pro"></span>Прибыль <span class="sw neg"></span>Убыток</div>
+      <h2>Выручка и прибыль по дням</h2>
+      <div class="legend">
+        <span><i class="sw rev"></i>Выручка</span><span><i class="sw pro"></i>Прибыль</span><span><i class="sw neg"></i>Убыток</span>
+        <span class="muted">Возврат уменьшает выручку в день возврата</span>
+      </div>
       <div id="chart"></div>
     </section>
 
     <div class="grid2">
       <section class="card">
         <h2>Какие товары приносят прибыль</h2>
-        <table id="by-product" class="nums"></table>
+        <table id="by-product" class="nums stack"></table>
       </section>
       <section class="card">
         <h2>Площадки</h2>
-        <table id="by-mp" class="nums"></table>
+        <table id="by-mp" class="nums stack"></table>
       </section>
     </div>
 
     <div class="grid2">
       <section class="card">
         <h2>Где самые высокие расходы</h2>
-        <table id="expenses" class="nums"></table>
+        <table id="expenses" class="nums stack"></table>
       </section>
       <section class="card">
         <h2>Деньги в товарных остатках <small id="stock-date"></small></h2>
-        <table id="stock" class="nums"></table>
+        <table id="stock" class="nums stack"></table>
       </section>
     </div>
 
     <section class="card">
-      <div class="tabs" id="tabs">
-        <button data-tab="sales" class="on">Продажи</button>
-        <button data-tab="purchases">Поступления</button>
-        <button data-tab="returns">Возвраты</button>
-        <button data-tab="expenses">Расходы</button>
+      <div class="tabs" id="tabs" role="tablist">
+        <button data-tab="sales" class="on" role="tab">Продажи</button>
+        <button data-tab="purchases" role="tab">Поступления</button>
+        <button data-tab="returns" role="tab">Возвраты</button>
+        <button data-tab="expenses" role="tab">Расходы</button>
       </div>
       <div id="op-form"></div>
-      <table id="ops" class="nums"></table>
+      <table id="ops" class="nums stack"></table>
     </section>
   </main>
 

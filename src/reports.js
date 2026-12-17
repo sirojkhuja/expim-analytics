@@ -54,13 +54,29 @@ function stockOn(db, date) {
   return [...byProduct.values()].sort((a, b) => b.value - a.value);
 }
 
-function dashboard(db, q = {}) {
-  const { from, to } = period(db, q);
+const DAY = 864e5;
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
+
+function totalsFor(db, from, to) {
   const rows = db.prepare(PNL_SQL).all({ from, to });
   const totals = withMargin(Object.fromEntries(MONEY_FIELDS.map((f) => [f, rows.reduce((s, r) => s + r[f], 0)])));
   const stock = stockOn(db, to);
   totals.stock_value = stock.reduce((s, r) => s + r.value, 0);
   totals.stock_qty = stock.reduce((s, r) => s + r.qty, 0);
+  return { rows, totals, stock };
+}
+
+// The same number of days right before the period, for the "vs previous period" deltas
+function previousPeriod(from, to) {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
+  return { from: iso(Date.parse(from) - days * DAY), to: iso(Date.parse(from) - DAY) };
+}
+
+function dashboard(db, q = {}) {
+  const { from, to } = period(db, q);
+  const { rows, totals, stock } = totalsFor(db, from, to);
+  const prev = previousPeriod(from, to);
+  const previous = { ...prev, totals: totalsFor(db, prev.from, prev.to).totals };
 
   const expensesByKind = Object.keys(KIND_LABEL).map((kind) => ({
     kind,
@@ -75,6 +91,7 @@ function dashboard(db, q = {}) {
   return {
     period: { from, to, bounds: bounds(db) },
     totals,
+    previous,
     byProduct: sumRows(rows, 'product_id'),
     byMarketplace: sumRows(rows, 'marketplace'),
     cells: rows.map(withMargin),
@@ -216,4 +233,9 @@ function explain(db, q = {}) {
   return { metric: q.metric, period: { from, to }, sections, total };
 }
 
-module.exports = { dashboard, explain, stockOn, bounds };
+// Stock per product on one date: what a new sale on that date can take
+function stockAt(db, date) {
+  return stockOn(db, date).map(({ product_id, label, qty }) => ({ product_id, label, qty }));
+}
+
+module.exports = { dashboard, explain, stockOn, stockAt, bounds, previousPeriod };

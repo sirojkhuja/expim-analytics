@@ -7,6 +7,7 @@ const { openDb, ROOT } = require('./db');
 const ledger = require('./ledger');
 const reports = require('./reports');
 const { importPayload } = require('./integrations/import');
+const { date } = require('./validate');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC = path.join(ROOT, 'public');
@@ -19,6 +20,7 @@ if (!db.prepare('SELECT COUNT(*) AS n FROM marketplaces').get().n) ledger.loadSe
 const routes = {
   'GET /api/dashboard': (q) => reports.dashboard(db, q),
   'GET /api/explain': (q) => reports.explain(db, q),
+  'GET /api/stock': (q) => reports.stockAt(db, q.date ? date(q.date) : reports.bounds(db).max),
   'GET /api/meta': () => ({
     products: db.prepare('SELECT id, name FROM products ORDER BY name').all(),
     marketplaces: db.prepare('SELECT code, name FROM marketplaces ORDER BY name').all(),

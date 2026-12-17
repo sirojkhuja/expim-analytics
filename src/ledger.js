@@ -37,11 +37,19 @@ function guardStock(db, before) {
   }
 }
 
+// Product names are compared without case and extra spaces, so a typo like "товар  а"
+// finds "Товар А" instead of creating a second product that would split its stock
+const nameKey = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+
 function productId(db, name, { create = false } = {}) {
-  const row = db.prepare('SELECT id FROM products WHERE name = ?').get(name);
-  if (row) return row.id;
-  if (!create) throw new v.InputError(`Товар «${name}» не найден`);
-  return Number(db.prepare('INSERT INTO products (name) VALUES (?)').run(name).lastInsertRowid);
+  const clean = name.replace(/\s+/g, ' ').trim();
+  const existing = db.prepare('SELECT id, name FROM products').all().find((p) => nameKey(p.name) === nameKey(clean));
+  if (existing) {
+    if (create && existing.name !== clean) throw new v.InputError(`Такой товар уже есть: «${existing.name}»`);
+    return existing.id;
+  }
+  if (!create) throw new v.InputError(`Товар «${clean}» не найден`);
+  return Number(db.prepare('INSERT INTO products (name) VALUES (?)').run(clean).lastInsertRowid);
 }
 
 function marketplace(db, code) {
@@ -56,7 +64,8 @@ function addPurchase(db, input) {
   const unitCost = v.rubles(input.unit_cost, 'Цена закупки');
   const name = v.text(input.product, 'Товар');
   return tx(db, () => {
-    const pid = productId(db, name, { create: true });
+    // a new product only when asked for explicitly (the form's «+ новый товар»)
+    const pid = productId(db, name, { create: input.new_product === true || input.new_product === 'on' });
     const id = Number(db.prepare('INSERT INTO purchases (product_id, date, qty, unit_cost) VALUES (?, ?, ?, ?)').run(pid, date, qty, unitCost).lastInsertRowid);
     recalc(db);
     return { id };
@@ -128,7 +137,7 @@ function loadSeed(db, seed) {
       for (const [mp, sku] of Object.entries(p.listings || {})) insListing.run(mp, sku, pid);
     }
   });
-  for (const p of seed.purchases) addPurchase(db, p);
+  for (const p of seed.purchases) addPurchase(db, p); // products exist already, created above
   for (const s of seed.sales) addSale(db, { ...s, ...s.expenses });
 }
 

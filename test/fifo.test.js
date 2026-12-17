@@ -50,6 +50,22 @@ test('the daily chart adds up to the period totals', () => {
   assert.equal(d.daily.find((x) => x.date === '2026-12-05').revenue, 3000 * RUB);
 });
 
+test('the previous period has the same length and ends the day before', () => {
+  const db = seededDb();
+  const d = dashboard(db, { from: '2026-12-06', to: '2026-12-07' });
+  assert.deepEqual([d.previous.from, d.previous.to], ['2026-12-04', '2026-12-05']);
+  assert.equal(d.previous.totals.revenue, 3000 * RUB); // only the 05.12 sale
+});
+
+test('a typo in a product name finds the product instead of creating a second one', () => {
+  const db = seededDb();
+  assert.throws(() => addPurchase(db, { date: '2026-12-08', product: 'Товар В', qty: 1, unit_cost: 100 }), /не найден/);
+  assert.throws(() => addPurchase(db, { date: '2026-12-08', product: 'товар  а', qty: 1, unit_cost: 100, new_product: true }), /уже есть/);
+  addPurchase(db, { date: '2026-12-08', product: ' товар  а ', qty: 1, unit_cost: 100 });
+  addPurchase(db, { date: '2026-12-08', product: 'Товар В', qty: 1, unit_cost: 100, new_product: true });
+  assert.deepEqual(db.prepare('SELECT name FROM products ORDER BY name').all().map((p) => p.name), ['Товар А', 'Товар Б', 'Товар В']);
+});
+
 test('a back-dated purchase re-prices the sales after it', () => {
   const db = seededDb();
   addPurchase(db, { date: '2026-11-30', product: 'Товар А', qty: 1, unit_cost: 500 });
