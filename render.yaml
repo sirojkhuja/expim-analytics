@@ -1,0 +1,13 @@
+# Render blueprint: one free web service, no build step (zero dependencies).
+# The database is created from data/seed.json on every start.
+services:
+  - type: web
+    name: expim-analytics
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step"
+    startCommand: npm start
+    healthCheckPath: /api/meta
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
