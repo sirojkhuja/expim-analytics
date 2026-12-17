@@ -1,0 +1,6 @@
+[
+  { "srid": "wb-1001", "saleID": "S1001", "date": "2026-12-11T10:00:00", "lastChangeDate": "2026-12-11T12:00:00",
+    "nmId": 55501, "supplierArticle": "A-001", "priceWithDisc": 1500, "forPay": 1290 },
+  { "srid": "wb-1001", "saleID": "R1001", "date": "2026-12-13T15:30:00", "lastChangeDate": "2026-12-13T16:00:00",
+    "nmId": 55501, "supplierArticle": "A-001", "priceWithDisc": -1500, "forPay": -1290 }
+]

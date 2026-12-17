@@ -1,0 +1,24 @@
+{
+  "note": "Тестовые данные из задания. Год в задании не указан — взят 2026. Суммы в рублях.",
+  "marketplaces": [
+    { "code": "ozon", "name": "Ozon" },
+    { "code": "wb", "name": "Wildberries" }
+  ],
+  "products": [
+    { "name": "Товар А", "listings": { "ozon": "A-001", "wb": "55501" } },
+    { "name": "Товар Б", "listings": { "ozon": "B-001", "wb": "55502" } }
+  ],
+  "purchases": [
+    { "date": "2026-12-01", "product": "Товар А", "qty": 1, "unit_cost": 800 },
+    { "date": "2026-12-03", "product": "Товар А", "qty": 3, "unit_cost": 1000 },
+    { "date": "2026-12-04", "product": "Товар Б", "qty": 5, "unit_cost": 600 }
+  ],
+  "sales": [
+    { "date": "2026-12-05", "marketplace": "ozon", "product": "Товар А", "qty": 2, "unit_price": 1500,
+      "expenses": { "commission": 300, "logistics": 100, "ads": 150 } },
+    { "date": "2026-12-06", "marketplace": "wb", "product": "Товар А", "qty": 1, "unit_price": 1500,
+      "expenses": { "commission": 150, "logistics": 50, "ads": 100 } },
+    { "date": "2026-12-07", "marketplace": "ozon", "product": "Товар Б", "qty": 2, "unit_price": 1200,
+      "expenses": { "commission": 240, "logistics": 120, "ads": 80 } }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "expim-analytics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Прототип управленческой аналитики для товарного бизнеса на Ozon и Wildberries",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

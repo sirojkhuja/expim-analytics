@@ -1,0 +1,15 @@
+{
+  "note": "Имитация ответа Ozon Seller API /v3/posting/fbs/list (упрощено: только нужные поля)",
+  "result": {
+    "postings": [
+      {
+        "posting_number": "48213977-0010-1",
+        "status": "delivered",
+        "in_process_at": "2026-12-10T09:12:00Z",
+        "updated_at": "2026-12-12T08:00:00Z",
+        "products": [{ "offer_id": "B-001", "quantity": 1, "price": "1250.00" }],
+        "financial_data": { "products": [{ "commission_amount": 250, "item_services": { "marketplace_service_item_direct_flow_logistic": 90 } }] }
+      }
+    ]
+  }
+}

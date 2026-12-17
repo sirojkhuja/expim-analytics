@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EXPIM · Управленческая аналитика</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">EXPIM <span>управленческая аналитика</span></div>
+    <form id="period" class="period">
+      <label>с <input type="date" name="from" required></label>
+      <label>по <input type="date" name="to" required></label>
+      <button type="button" data-preset="all" class="ghost">Весь период</button>
+      <button type="button" data-preset="7" class="ghost">7 дней</button>
+    </form>
+    <div class="actions">
+      <button id="import" class="ghost" title="Загрузить имитацию ответов API Ozon и WB (повторное нажатие ничего не задвоит)">⇣ Импорт Ozon/WB (демо)</button>
+      <button id="reset" class="ghost" title="Вернуть тестовые данные из задания">↺ Тестовые данные</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="summary" class="summary"></p>
+    <div id="alerts"></div>
+
+    <section class="kpis" id="kpis"></section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Какие товары приносят прибыль</h2>
+        <table id="by-product" class="nums"></table>
+      </section>
+      <section class="card">
+        <h2>Площадки</h2>
+        <table id="by-mp" class="nums"></table>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Где самые высокие расходы</h2>
+        <table id="expenses" class="nums"></table>
+      </section>
+      <section class="card">
+        <h2>Деньги в товарных остатках <small id="stock-date"></small></h2>
+        <table id="stock" class="nums"></table>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="tabs" id="tabs">
+        <button data-tab="sales" class="on">Продажи</button>
+        <button data-tab="purchases">Поступления</button>
+        <button data-tab="returns">Возвраты</button>
+        <button data-tab="expenses">Расходы</button>
+      </div>
+      <div id="op-form"></div>
+      <table id="ops" class="nums"></table>
+    </section>
+  </main>
+
+  <aside id="drawer" class="drawer" hidden>
+    <div class="drawer-head">
+      <h3 id="drawer-title"></h3>
+      <button id="drawer-close" class="ghost" aria-label="Закрыть">✕</button>
+    </div>
+    <div id="drawer-body"></div>
+  </aside>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
