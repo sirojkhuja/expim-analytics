@@ -54,6 +54,19 @@ tr.total td { font-weight: 600; border-bottom: none; }
 .muted { color: var(--muted); }
 .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--bar); }
 
+#chart svg { width: 100%; height: auto; max-height: 260px; display: block; }
+#chart .rev { fill: var(--bar); }
+#chart .pro { fill: var(--good); }
+#chart .neg { fill: var(--bad); }
+#chart .hit { fill: transparent; }
+#chart .day-bar { cursor: pointer; }
+#chart .day-bar:hover .hit { fill: rgba(47, 111, 237, .06); }
+#chart .axis { stroke: var(--line); }
+#chart text { font-size: 11px; text-anchor: middle; fill: var(--muted); }
+#chart .val { fill: var(--text); }
+.legend { display: flex; gap: 6px 14px; align-items: center; color: var(--muted); font-size: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: -8px; }
+.sw.rev { background: var(--bar); } .sw.pro { background: var(--good); } .sw.neg { background: var(--bad); }
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .tabs button { background: transparent; color: var(--text); border-color: var(--line); }
 .tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }

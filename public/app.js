@@ -74,6 +74,7 @@ function render() {
 
   $('#by-product').innerHTML = pnlTable(d.byProduct, 'Товар', (r) => ({ product_id: r.product_id }), t);
   $('#by-mp').innerHTML = pnlTable(d.byMarketplace, 'Площадка', (r) => ({ marketplace: r.marketplace }), t);
+  renderChart(d.daily);
   renderExpenses(d);
   renderStock(d);
   renderOps();
@@ -91,6 +92,33 @@ function pnlTable(rows, title, keyOf, totals) {
   }).join('');
   return `<tr><th>${title}</th><th class="n">Шт.</th><th class="n">Выручка</th><th class="n">Себест.</th><th class="n">Расходы</th><th class="n">Прибыль</th><th class="n">Маржа</th></tr>${body}
     <tr class="total"><td>Итого</td><td class="n">${totals.units}</td><td class="n">${rub(totals.revenue)}</td><td class="n">${rub(totals.cogs)}</td><td class="n">${rub(totals.expenses)}</td><td class="n">${rub(totals.profit)}</td><td class="n">${pct(totals.margin)}</td></tr>`;
+}
+
+// Inline SVG bars: revenue (wide, light) with profit (narrow, inside) for every day
+function renderChart(days) {
+  if (!days.length) { $('#chart').innerHTML = ''; return; }
+  const W = 1000, H = 240, top = 22, bottom = 26, left = 8, right = 8;
+  const max = Math.max(...days.map((d) => Math.max(d.revenue, d.profit)), 1);
+  const min = Math.min(...days.map((d) => d.profit), 0);
+  const y = (v) => top + ((max - v) / (max - min)) * (H - top - bottom);
+  const step = (W - left - right) / days.length;
+  const bw = Math.min(step * 0.7, 60);
+  const every = Math.ceil(days.length / 15); // keep date labels readable on long periods
+  const short = (k) => { const r = k / 100; return Math.abs(r) >= 100000 ? Math.round(r / 1000).toLocaleString('ru-RU') + ' тыс' : Math.round(r).toLocaleString('ru-RU'); };
+  const bars = days.map((d, i) => {
+    const x = left + i * step + (step - bw) / 2;
+    const y0 = y(0);
+    const rev = `<rect class="rev" x="${x}" y="${Math.min(y(d.revenue), y0)}" width="${bw}" height="${Math.abs(y0 - y(d.revenue))}" rx="3"/>`;
+    const pw = bw * 0.45;
+    const pro = `<rect class="${d.profit < 0 ? 'neg' : 'pro'}" x="${x + (bw - pw) / 2}" y="${Math.min(y(d.profit), y0)}" width="${pw}" height="${Math.abs(y0 - y(d.profit))}" rx="2"/>`;
+    const label = i % every === 0 ? `<text class="day" x="${x + bw / 2}" y="${H - 8}">${dm(d.date)}</text>` : '';
+    const value = d.revenue ? `<text class="val" x="${x + bw / 2}" y="${Math.min(y(d.revenue), y0) - 6}">${short(d.revenue)}</text>` : '';
+    return `<g class="day-bar" data-metric="profit" data-from="${d.date}" data-to="${d.date}">
+      <rect class="hit" x="${left + i * step}" y="0" width="${step}" height="${H}"/>${rev}${pro}${value}${label}
+      <title>${dm(d.date)}: выручка ${rub(d.revenue)}, себестоимость ${rub(d.cogs)}, расходы ${rub(d.expenses)}, прибыль ${rub(d.profit)}</title></g>`;
+  }).join('');
+  $('#chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Выручка и прибыль по дням">
+    <line class="axis" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>${bars}</svg>`;
 }
 
 function renderExpenses(d) {
@@ -164,7 +192,7 @@ function renderOps() {
 // ---- breakdown drawer ----
 
 async function openExplain(ds) {
-  const q = new URLSearchParams({ metric: ds.metric, from: state.from, to: state.to });
+  const q = new URLSearchParams({ metric: ds.metric, from: ds.from || state.from, to: ds.to || state.to });
   for (const k of ['product_id', 'marketplace', 'kind']) if (ds[k]) q.set(k, ds[k]);
   const e = await api('/api/explain?' + q);
   const names = { revenue: 'Выручка', cogs: 'Себестоимость по FIFO', expenses: 'Расходы', profit: 'Прибыль', margin: 'Маржинальность', stock: 'Деньги в остатках' };

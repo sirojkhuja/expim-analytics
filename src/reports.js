@@ -81,8 +81,28 @@ function dashboard(db, q = {}) {
     expensesByKind,
     stock,
     shortages,
+    daily: daily(db, from, to),
     operations: operations(db, from, to),
   };
+}
+
+// Day by day: revenue, cost, expenses and profit. Returns count on the day they happen.
+// Every day of the period is listed, including days with no operations.
+function daily(db, from, to) {
+  const days = new Map();
+  for (let t = Date.parse(from); t <= Date.parse(to); t += 864e5) {
+    const date = new Date(t).toISOString().slice(0, 10);
+    days.set(date, { date, revenue: 0, cogs: 0, expenses: 0 });
+  }
+  const add = (rows, field) => { for (const r of rows) if (days.has(r.date)) days.get(r.date)[field] += r.amount; };
+  add(db.prepare('SELECT date, SUM(qty * unit_price) AS amount FROM sales WHERE date BETWEEN ? AND ? GROUP BY date').all(from, to), 'revenue');
+  add(db.prepare(`SELECT r.date, -SUM(r.qty * s.unit_price) AS amount FROM returns r JOIN sales s ON s.id = r.sale_id
+    WHERE r.date BETWEEN ? AND ? GROUP BY r.date`).all(from, to), 'revenue');
+  add(db.prepare(`SELECT s.date, SUM(a.qty * a.unit_cost) AS amount FROM fifo_allocations a JOIN sales s ON s.id = a.sale_id
+    WHERE s.date BETWEEN ? AND ? GROUP BY s.date`).all(from, to), 'cogs');
+  add(db.prepare('SELECT date, -SUM(qty * COALESCE(unit_cost, 0)) AS amount FROM returns WHERE date BETWEEN ? AND ? GROUP BY date').all(from, to), 'cogs');
+  add(db.prepare('SELECT date, SUM(amount) AS amount FROM expenses WHERE date BETWEEN ? AND ? GROUP BY date').all(from, to), 'expenses');
+  return [...days.values()].map((d) => ({ ...d, profit: d.revenue - d.cogs - d.expenses }));
 }
 
 function operations(db, from, to) {

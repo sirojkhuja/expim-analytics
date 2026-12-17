@@ -43,6 +43,13 @@ test('every figure is the sum of its breakdown lines', () => {
   }
 });
 
+test('the daily chart adds up to the period totals', () => {
+  const d = dashboard(seededDb());
+  assert.equal(d.daily.length, 7); // 01.12 .. 07.12, empty days included
+  for (const f of ['revenue', 'cogs', 'expenses', 'profit']) assert.equal(d.daily.reduce((s, x) => s + x[f], 0), d.totals[f], f);
+  assert.equal(d.daily.find((x) => x.date === '2026-12-05').revenue, 3000 * RUB);
+});
+
 test('a back-dated purchase re-prices the sales after it', () => {
   const db = seededDb();
   addPurchase(db, { date: '2026-11-30', product: 'Товар А', qty: 1, unit_cost: 500 });
