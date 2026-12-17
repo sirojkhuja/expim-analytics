@@ -8,7 +8,7 @@
 </head>
 <body class="first">
   <header class="top">
-    <div class="brand">EXPIM <span>управленческая аналитика</span></div>
+    <h1 class="brand">EXPIM <span>управленческая аналитика</span></h1>
     <form id="period" class="period">
       <label>с <input type="date" name="from" required></label>
       <label>по <input type="date" name="to" required></label>
@@ -18,7 +18,7 @@
     <details class="demo" id="demo">
       <summary>Демо ▾</summary>
       <div class="menu">
-        <button id="import" class="ghost">⇣ Импорт Ozon/WB<small>имитация API; повторный импорт ничего не задвоит</small></button>
+        <button id="import" class="ghost">⇣ Импорт Ozon и Wildberries<small>имитация API; повторный импорт ничего не задвоит</small></button>
         <button id="reset" class="ghost danger">↺ Вернуть тестовые данные<small>удалит всё, что вы добавили</small></button>
       </div>
     </details>
@@ -34,7 +34,7 @@
     <section class="card">
       <h2>Выручка и прибыль по дням</h2>
       <div class="legend">
-        <span><i class="sw rev"></i>Выручка</span><span><i class="sw pro"></i>Прибыль</span><span><i class="sw neg"></i>Убыток</span>
+        <span><i class="sw rev"></i>Выручка</span><span><i class="sw pro"></i>Прибыль</span><span><i class="sw neg"></i>Убыток (штриховка)</span>
         <span class="muted">Возврат уменьшает выручку в день возврата</span>
       </div>
       <div id="chart"></div>
@@ -57,7 +57,7 @@
         <table id="expenses" class="nums stack"></table>
       </section>
       <section class="card">
-        <h2>Деньги в товарных остатках <small id="stock-date"></small></h2>
+        <h2>Деньги в остатках <small id="stock-date"></small></h2>
         <table id="stock" class="nums stack"></table>
       </section>
     </div>
@@ -65,7 +65,7 @@
     <section class="card">
       <div class="tabs" id="tabs" role="tablist">
         <button data-tab="sales" class="on" role="tab">Продажи</button>
-        <button data-tab="purchases" role="tab">Поступления</button>
+        <button data-tab="purchases" role="tab">Закупки</button>
         <button data-tab="returns" role="tab">Возвраты</button>
         <button data-tab="expenses" role="tab">Расходы</button>
       </div>

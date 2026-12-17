@@ -49,7 +49,7 @@ function stockOn(db, date) {
     const acc = byProduct.get(l.product_id);
     acc.qty += l.qty;
     acc.value += l.qty * l.unit_cost;
-    acc.layers.push({ date: l.date, qty: l.qty, unit_cost: l.unit_cost, source: l.purchase_id ? 'поступление' : 'возврат' });
+    acc.layers.push({ date: l.date, qty: l.qty, unit_cost: l.unit_cost, source: l.purchase_id ? 'закупка' : 'возврат' });
   }
   return [...byProduct.values()].sort((a, b) => b.value - a.value);
 }
@@ -207,14 +207,14 @@ function explain(db, q = {}) {
   let sections;
   switch (q.metric) {
     case 'revenue': sections = [section('Выручка', revenueLines(db, f))]; break;
-    case 'cogs': sections = [section('Себестоимость по FIFO', cogsLines(db, f))]; break;
-    case 'expenses': sections = [section('Расходы площадок', expenseLines(db, f))]; break;
+    case 'cogs': sections = [section('Себестоимость', cogsLines(db, f))]; break;
+    case 'expenses': sections = [section('Расходы', expenseLines(db, f))]; break;
     case 'profit':
     case 'margin':
       sections = [
         section('Выручка', revenueLines(db, f)),
-        section('− Себестоимость по FIFO', cogsLines(db, f), -1),
-        section('− Расходы площадок', expenseLines(db, { ...f, kind: null }), -1),
+        section('− Себестоимость', cogsLines(db, f), -1),
+        section('− Расходы', expenseLines(db, { ...f, kind: null }), -1),
       ];
       break;
     case 'stock': {
@@ -223,7 +223,7 @@ function explain(db, q = {}) {
         date: l.date, label: `${s.label} · остаток ${l.source === 'возврат' ? 'вернувшегося товара' : 'партии'}`,
         formula: `${l.qty} шт × ${rub(l.unit_cost)}`, amount: l.qty * l.unit_cost,
       })));
-      sections = [section(`Остатки на ${dm(to)}`, lines)];
+      sections = [section(`Деньги в остатках на ${dm(to)}`, lines)];
       break;
     }
     default:

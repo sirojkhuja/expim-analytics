@@ -33,7 +33,7 @@ function shortageCount(db) {
 // A manual entry must not leave any sale without stock; an import may (it is reported instead)
 function guardStock(db, before) {
   if (shortageCount(db) > before) {
-    throw new v.InputError('Недостаточно остатка: после этой операции часть продаж не покрыта поступлениями');
+    throw new v.InputError('Недостаточно остатка: после этой операции часть продаж не покрыта закупками');
   }
 }
 
