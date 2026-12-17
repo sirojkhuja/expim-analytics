@@ -64,13 +64,53 @@ erDiagram
   returns ||--o{ fifo_allocations : "вернувшийся товар"
   sales ||--o| shortages : "не хватило остатка"
 
-  products { int id PK; text name }
-  product_listings { text marketplace PK; text external_sku PK; int product_id FK }
-  purchases { int id PK; int product_id FK; date date; int qty; int unit_cost }
-  sales { int id PK; text marketplace FK; text external_id; int product_id FK; date date; int qty; int unit_price }
-  returns { int id PK; int sale_id FK; date date; int qty; int unit_cost }
-  expenses { int id PK; text marketplace FK; int sale_id FK; date date; text kind; int amount }
-  fifo_allocations { int sale_id FK; int purchase_id FK; int return_id FK; int qty; int unit_cost }
+  products {
+    int id PK
+    text name
+  }
+  product_listings {
+    text marketplace PK
+    text external_sku PK
+    int product_id FK
+  }
+  purchases {
+    int id PK
+    int product_id FK
+    date date
+    int qty
+    int unit_cost
+  }
+  sales {
+    int id PK
+    text marketplace FK
+    text external_id
+    int product_id FK
+    date date
+    int qty
+    int unit_price
+  }
+  returns {
+    int id PK
+    int sale_id FK
+    date date
+    int qty
+    int unit_cost
+  }
+  expenses {
+    int id PK
+    text marketplace FK
+    int sale_id FK
+    date date
+    text kind
+    int amount
+  }
+  fifo_allocations {
+    int sale_id FK
+    int purchase_id FK
+    int return_id FK
+    int qty
+    int unit_cost
+  }
 ```
 
 ## Как связаны поступления, товары, продажи и финансы
