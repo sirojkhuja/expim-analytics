@@ -2,6 +2,7 @@
 // Reads: the dashboard figures and the "where does this number come from" breakdown.
 const { readSql } = require('./db');
 const { computeFifo } = require('./fifo');
+const { signals } = require('./signals');
 
 const PNL_SQL = readSql('pnl_by_product_marketplace.sql');
 const KIND_LABEL = { commission: 'Комиссия', logistics: 'Логистика', ads: 'Реклама', other: 'Прочее' };
@@ -88,7 +89,7 @@ function dashboard(db, q = {}) {
   const shortages = db.prepare(`SELECT sh.sale_id, sh.missing_qty, s.date, s.marketplace, p.name AS product
     FROM shortages sh JOIN sales s ON s.id = sh.sale_id JOIN products p ON p.id = s.product_id ORDER BY s.date`).all();
 
-  return {
+  const result = {
     period: { from, to, bounds: bounds(db) },
     totals,
     previous,
@@ -101,6 +102,8 @@ function dashboard(db, q = {}) {
     daily: daily(db, from, to),
     operations: operations(db, from, to),
   };
+  result.status = signals(result);
+  return result;
 }
 
 // Day by day: revenue, cost, expenses and profit. Returns count on the day they happen.
@@ -143,7 +146,7 @@ function operations(db, from, to) {
 
 // ---- Breakdown: every figure on the dashboard can be opened down to the operations behind it ----
 
-const rub = (k) => (k / 100).toLocaleString('ru-RU') + ' ₽';
+const rub = (k) => (k / 100).toLocaleString('ru-RU') + '\u00a0₽';
 const dm = (d) => d.slice(8, 10) + '.' + d.slice(5, 7);
 
 // node:sqlite refuses named parameters a statement does not use

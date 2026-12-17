@@ -5,7 +5,7 @@ const state = { from: null, to: null, bounds: null, tab: 'sales', formOpen: fals
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // A real minus sign, so a loss reads as a loss and not as a dash
-const rub = (k) => (k < 0 ? '−' : '') + (Math.abs(k) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
+const rub = (k) => (k < 0 ? '−' : '') + (Math.abs(k) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + '\u00a0₽';
 // Always one decimal, so "4,0 %" sits next to "4,4 %"
 const pct = (m) => (m == null ? '—' : (m < 0 ? '−' : '') + Math.abs(m * 100).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %');
 const dm = (d) => d.slice(8, 10) + '.' + d.slice(5, 7);
@@ -69,7 +69,7 @@ function markPreset() {
 
 function render() {
   const d = state.data;
-  renderSummary(d);
+  renderStatus(d.status);
   renderKpis(d);
   renderChart(d.daily);
   $('#by-product').innerHTML = pnlTable(d.byProduct, 'Товар', (r) => ({ product_id: r.product_id }), d.totals);
@@ -81,22 +81,21 @@ function render() {
   if (document.body.classList.contains('first')) setTimeout(() => document.body.classList.remove('first'), 1200);
 }
 
-function renderSummary(d) {
-  const t = d.totals;
-  const best = d.byProduct.find((r) => r.profit > 0);
-  const losers = [...d.byMarketplace, ...d.byProduct].filter((r) => r.profit < 0);
-  const topCost = d.expensesByKind[0];
-  const topMp = topCost && [...topCost.byMarketplace].sort((a, b) => b.amount - a.amount)[0];
-  $('#summary').innerHTML = t.revenue || t.expenses
-    ? `С ${dm(d.period.from)} по ${dm(d.period.to)} компания ${t.profit < 0 ? 'потеряла' : 'заработала'} <b>${rub(Math.abs(t.profit))}</b> ${t.profit < 0 ? '' : 'прибыли '}при выручке <b>${rub(t.revenue)}</b> (маржа ${pct(t.margin)}).`
-      // the problem first: anything that loses money
-      + (losers.length ? ` <b class="neg">В минусе: ${losers.map((r) => `${esc(r.label)} (${rub(r.profit)})`).join(', ')}.</b>` : '')
-      + (best ? ` Больше всего прибыли — <b>${esc(best.label)}</b> (${rub(best.profit)}).` : '')
-      + (topCost && topCost.total ? ` Крупнейший расход — ${topCost.label.toLowerCase()} (${rub(topCost.total)}${topMp && topMp.amount ? ', из них ' + esc(topMp.label) + ' — ' + rub(topMp.amount) : ''}).` : '')
-      + ` В остатках — <b>${rub(t.stock_value)}</b>.`
-    : `С ${dm(d.period.from)} по ${dm(d.period.to)} продаж не было. В остатках — <b>${rub(t.stock_value)}</b>.`;
-  $('#alerts').innerHTML = d.shortages.map((s) =>
-    `<div class="alert">⚠ Продажа ${dm(s.date)} (${esc(s.product)}, ${esc(s.marketplace)}): не хватает ${s.missing_qty} шт. в закупках — себестоимость занижена, пока закупка не внесена.</div>`).join('');
+// ---- status board: the verdict and the few things the director should know, worst first ----
+
+const LEVEL = { bad: 'Проблема', warn: 'Внимание', good: 'Хорошо' };
+const ICON = { bad: '!', warn: '•', good: '✓' };
+
+function renderStatus(st) {
+  const v = st.verdict;
+  const rows = st.signals.map((s) => `<li class="sig sig-${s.level}">
+      <span class="badge">${LEVEL[s.level]}</span>
+      <div class="sig-text"><b>${esc(s.title)}</b><span>${esc(s.detail)}</span></div>
+      ${s.link ? `<button class="sig-more" ${attrs(s.link)}>подробнее →</button>` : ''}</li>`).join('');
+  $('#status').innerHTML = `<div class="verdict v-${v.level}"><span class="v-icon" aria-hidden="true">${ICON[v.level]}</span>
+      <div><div class="v-title">${esc(v.title)}</div><div class="v-detail">${esc(v.detail)}</div></div></div>
+    ${rows ? `<ul class="signals">${rows}</ul>` : ''}
+    ${st.hidden ? `<p class="muted more-signals">и ещё ${st.hidden} — в таблицах ниже</p>` : ''}`;
 }
 
 // ---- KPI cards: profit leads, every card compares with the previous period of the same length ----
